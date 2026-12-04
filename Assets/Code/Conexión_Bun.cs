@@ -83,6 +83,30 @@ public class Conexión_Bun : MonoBehaviour
     private IEnumerator Start()
     {
         string patientsUrl = GetBaseUrl() + "/patients";
+
+        // Wait for Bun to be ready (up to ~15 seconds)
+        bool ready = false;
+        for (int attempt = 0; attempt < 30; attempt++)
+        {
+            using (UnityWebRequest probe = UnityWebRequest.Get(patientsUrl))
+            {
+                probe.timeout = 2;
+                yield return probe.SendWebRequest();
+                if (probe.result == UnityWebRequest.Result.Success)
+                {
+                    ready = true;
+                    break;
+                }
+            }
+            yield return new WaitForSeconds(0.5f);
+        }
+
+        if (!ready)
+        {
+            ReportError("No se pudo conectar con el backend tras varios intentos. Verifica la URL y que Bun inicie correctamente.");
+            yield break;
+        }
+
         using (UnityWebRequest request = UnityWebRequest.Get(patientsUrl))
         {
             request.timeout = timeoutSeconds;
@@ -130,6 +154,7 @@ public class Conexión_Bun : MonoBehaviour
             Debug.Log($"Backend conectado. Paciente seleccionado: {patientId}");
         }
     }
+    
 
     public void SendMessageToPatient(string message)
     {
